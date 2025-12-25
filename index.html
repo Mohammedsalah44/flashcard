@@ -1,0 +1,427 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { 
+  ChevronLeft, ChevronRight, RotateCcw, Lightbulb, 
+  Search, Brain, Shuffle, MessageCircle, 
+  CheckCircle, Book, AlertCircle, User, Volume2, Star
+} from 'lucide-react';
+
+// قاعدة بيانات الـ 150 سؤالاً كاملة - إعداد محمد صلاح
+const fullVocabularyData = [
+  { id: 1, word: "First name", meaning: "الاسم الأول", description: "ده اسمك اللي بيجي في الأول خالص قبل اسم العيلة، زي 'ديفيد'.", key: "David vs Full name", example: "My first name is David, but my full name is David Michael Jones.", category: "Names" },
+  { id: 2, word: "Maiden name", meaning: "اسم العيلة قبل الجواز", description: "لقب البنت وهي لسه في بيت أهلها قبل ما تتجوز وتتلقب بلقب عيلة جوزها.", key: "Before she got married / Smith", example: "Before she got married, her last name was Smith. Smith is her maiden name.", category: "Names" },
+  { id: 3, word: "Pseudonym", meaning: "اسم مستعار", description: "اسم 'فنكوشي' الكاتب بيخترعه لنفسه عشان يداري اسمه الحقيقي.", key: "Writer / Samuel Clemens", example: "The writer Samuel Clemens used the pseudonym Mark Twain.", category: "Names" },
+  { id: 4, word: "Named after", meaning: "سمي على اسم", description: "لما تطلع للدنيا وتتسمى على اسم حد غالي زي جدك بالظبط.", key: "Grandfather / Same first name", example: "I was named after my grandfather; we have the same first name.", category: "Names" },
+  { id: 5, word: "Custom", meaning: "عادة / تقليد", description: "حاجة الناس متعودة تعملها في بلد معينة، زي الانحناء في اليابان.", key: "Japan / Bowing", example: "In Japan, bowing is a common custom when you meet someone.", category: "Culture" },
+  { id: 6, word: "Healthy", meaning: "صحي", description: "أكل بيفيد جسمك ويخليك 'حديد' زي الخضار والفاكهة.", key: "Vegetables and fruit", example: "Eating vegetables and fruit is very healthy for your body.", category: "Health" },
+  { id: 7, word: "Impressive", meaning: "مبهر", description: "حاجة تخليك تبرق من جمالها، زي منظر من فوق جبل عالي.", key: "View / See for miles", example: "The view from the mountain was impressive; we could see for miles.", category: "Adjectives" },
+  { id: 8, word: "Peaceful", meaning: "هادئ", description: "مكان رايق ومفهوش دوشة ولا 'دجيجة' زي المكتبة.", key: "Library / Quiet", example: "The library is a peaceful place to study; it is very quiet.", category: "Adjectives" },
+  { id: 9, word: "Profitable", meaning: "مربح", description: "بيزنس شغال الله ينور وبيجيب فلوس كتير.", key: "Making a lot of money", example: "Their new business is very profitable; they are making a lot of money.", category: "Business" },
+  { id: 10, word: "Restful", meaning: "مريح", description: "حاجة بتفصلك وتريح جسمك بعد تعب، زي الحمام السخن.", key: "Hot bath / After hard day", example: "A hot bath is restful after a long, hard day.", category: "Adjectives" },
+  { id: 11, word: "Substitute", meaning: "يستبدل", description: "لما تشيل حاجة وتحط مكانها بديل، زي العسل بدل السكر.", key: "No sugar -> honey", example: "If we don't have sugar, we can substitute it with honey in this recipe.", category: "Verbs" },
+  { id: 12, word: "Transform", meaning: "يحوّل", description: "تغيير جذري في الشكل، زي ما تدهن أوضة قديمة.", key: "Paint / Old room into beautiful", example: "The new paint will transform the old, boring room into a beautiful one.", category: "Verbs" },
+  { id: 13, word: "Event", meaning: "حدث / مناسبة", description: "حاجة مهمة بتحصل، زي الفرح لما يجمع العيلة.", key: "Wedding / Happy for family", example: "The wedding was a happy event for the whole family.", category: "Common" },
+  { id: 14, word: "Scene", meaning: "مشهد", description: "حتة من فيلم، زي مشهد الكلب والقطة.", key: "Movie / Dog chased cat", example: "There was a funny scene in the movie where the dog chased the cat.", category: "Common" },
+  { id: 15, word: "Celebration", meaning: "احتفال", description: "حفلة معمولة لمناسبة معينة، زي عيد جواز الـ 50.", key: "Party / 50th anniversary", example: "The party was a celebration for their parents' 50th wedding anniversary.", category: "Common" },
+  { id: 16, word: "Florist", meaning: "بائع زهور", description: "المحل اللي بتروحله عشان تجيب ورد.", key: "Sells flowers", example: "A florist sells flowers.", category: "Shops" },
+  { id: 17, word: "Garden centre", meaning: "مشتل", description: "مكان كبير بيبيع شجر وزرع وأدوات الجنينة.", key: "Plants / Trees / Tools", example: "You can buy plants, trees, and gardening tools at a garden centre.", category: "Shops" },
+  { id: 18, word: "Greengrocer's", meaning: "بائع خضار", description: "بتاع الخضار والفاكهة الطازة.", key: "Fresh fruit and vegetables", example: "You buy fresh fruit and vegetables at the greengrocer's.", category: "Shops" },
+  { id: 19, word: "Hairdresser's", meaning: "حلاق / كوافير", description: "المكان اللي بنقص ونظبط فيه شعرنا.", key: "Cuts and styles hair", example: "A hairdresser's cuts and styles hair for men and women.", category: "Shops" },
+  { id: 20, word: "Jeweller's", meaning: "محل مجوهرات", description: "بتاع الدهب والألماظ والخواتم والسلاسل.", key: "Rings and necklaces", example: "You buy rings and necklaces at the jeweller's.", category: "Shops" },
+  { id: 21, word: "Well-behaved", meaning: "مهذب", description: "عيال شاطرة ومتربية وبتسمع كلام المدرس.", key: "Listen to the teacher", example: "The children in the class are very well-behaved; they always listen to the teacher.", category: "Personality" },
+  { id: 22, word: "Confident", meaning: "واثق", description: "واحد قلبه جامد ومصدق إنه هيقدر يفوز.", key: "Believes he can win", example: "He is very confident and believes he can win the competition.", category: "Personality" },
+  { id: 23, word: "Messy", meaning: "مكركب", description: "واحد حياته كركبة، هدومه على الأرض ومواعينه مركونة.", key: "Clothes on floor", example: "His room is always messy, with clothes on the floor and dishes on the desk.", category: "Personality" },
+  { id: 24, word: "Thoughtful", meaning: "مراعٍ للآخرين", description: "شخص ذوق بيفكر في غيره وبيساعدهم في شيل الشنط.", key: "Help me with my bags", example: "It was thoughtful of you to help me with my bags.", category: "Personality" },
+  { id: 25, word: "Sensitive", meaning: "حساس", description: "مشاعره رهيفة، لو زعقت فيه ممكن يعيط بسرعة.", key: "Don't shout / Might cry", example: "Don't shout; she is very sensitive and might cry.", category: "Personality" },
+  { id: 26, word: "Connected", meaning: "متصل", description: "لما تكون أونلاين والواي فاي شغال تمام.", key: "Wi-Fi not working / Internet", example: "The Wi-Fi is not working; we are not connected to the internet.", category: "Tech" },
+  { id: 27, word: "Shortened", meaning: "مختصر", description: "كلمة طويلة بس بننطق حتة منها زي TV.", key: "TV is a form of Television", example: "'TV' is a shortened form of the word 'television'.", category: "Common" },
+  { id: 28, word: "Influence", meaning: "تأثير", description: "شخص بيعلمك حاجات كتير وبيأثر في شخصيتك زي الأم.", key: "Mother / Teaches many things", example: "My mother is a big influence on my life; she teaches me many things.", category: "Common" },
+  { id: 29, word: "Profession", meaning: "مهنة", description: "شغلانتك الرسمية، زي دكتور أو مهندس.", key: "Doctor / Works in hospital", example: "His profession is a doctor, so he works in a hospital.", category: "Common" },
+  { id: 30, word: "Device", meaning: "جهاز", description: "أي اختراع إلكتروني زي الموبايل.", key: "Smartphone / Electronic", example: "A smartphone is an electronic device that we use every day.", category: "Tech" },
+  { id: 31, word: "Spacious", meaning: "واسع", description: "مكان وسيع وفيه مساحة كبيرة.", key: "Three big bedrooms", example: "Their new apartment is very spacious; it has three big bedrooms.", category: "Adjectives" },
+  { id: 32, word: "Stressful", meaning: "مجهد للأعصاب", description: "شغل أو يوم بيخليك مشدود ومضغوط.", key: "Too many things to do", example: "My job is very stressful; I have too many things to do every day.", category: "Adjectives" },
+  { id: 33, word: "Suitable", meaning: "مناسب", description: "حاجة تليق في مكانها، زي جزمة البحر.", key: "Not for running / For beach", example: "These shoes are not suitable for running; they are for the beach.", category: "Adjectives" },
+  { id: 34, word: "City break", meaning: "رحلة للمدينة", description: "سفرية قصيرة لمدينة مشهورة زي باريس.", key: "To Paris for weekend", example: "We went on a city break to Paris for the weekend.", category: "Travel" },
+  { id: 35, word: "Adaptor", meaning: "محول كهرباء", description: "الفيشة اللي بتستخدمها لما تسافر بلد تانية.", key: "Plug / Travel / Country", example: "When you travel to another country, you might need a plug adaptor.", category: "Travel" },
+  { id: 36, word: "Profit", meaning: "ربح", description: "كسب فلوس زيادة من البيع.", key: "Selling product / Money", example: "The company made a large profit from selling its new product.", category: "Business" },
+  { id: 37, word: "Leadership", meaning: "قيادة", description: "توجيه فريقك للنجاح.", key: "Successful team", example: "Good leadership is important for a successful team.", category: "Common" },
+  { id: 38, word: "Loyal", meaning: "وفيّ", description: "زي الكلب اللي بيمشي ورا صاحبه.", key: "Dog follows me everywhere", example: "My dog is very loyal and follows me everywhere.", category: "Personality" },
+  { id: 39, word: "Customer", meaning: "زبون", description: "شخص بيشتري من المحل.", key: "Buys things from shop", example: "A customer is a person who buys things from a shop.", category: "Shopping" },
+  { id: 40, word: "Rescue", meaning: "ينقذ", description: "لما رجل الإطفاء ينقذ قطة.", key: "Firefighter / Cat from tree", example: "The firefighter helped to rescue the cat from the tree.", category: "Verbs" },
+  { id: 41, word: "Launderette", meaning: "مصبغة غسيل", description: "بتغسل فيها هدومك لو معندكش غسالة.", key: "Wash clothes / No machine", example: "You can wash your clothes in a launderette if you don't have a machine at home.", category: "Shops" },
+  { id: 42, word: "Market stall", meaning: "بسطة سوق", description: "فرشة في السوق بتبيع فاكهة.", key: "Sells fruit from market stall", example: "In the town square, an old woman sells fruit from a market stall.", category: "Shops" },
+  { id: 43, word: "Newsagent", meaning: "بائع صحف", description: "بيبيع جرايد ومجلات.", key: "Newspapers and magazines", example: "You can buy newspapers and magazines at the newsagent.", category: "Shops" },
+  { id: 44, word: "Off licence", meaning: "محل مشروبات", description: "بيبيع مشروبات غازية وحاجات تانية.", key: "Wine / Beer", example: "An off licence sells wine, beer, and other alcoholic drinks.", category: "Shops" },
+  { id: 45, word: "Stationer's", meaning: "قرطاسية", description: "مكتبة لبيع الأقلام والورق.", key: "Buy pens and paper", example: "You can buy pens, paper, and envelopes at the stationer's.", category: "Shops" },
+  { id: 46, word: "Background", meaning: "خلفية", description: "الحاجة اللي ورا في الصورة.", key: "Mountains behind the lake", example: "In the photo, the mountains are in the background behind the lake.", category: "Photo" },
+  { id: 47, word: "Foreground", meaning: "مقدمة", description: "الحاجة اللي قدام خالص في الصورة.", key: "Flower in foreground", example: "The big red flower is in the foreground of the picture.", category: "Photo" },
+  { id: 48, word: "Opposite", meaning: "مقابل", description: "المحل اللي في وش المحل التاني.", key: "Bank opposite post office", example: "The bank is opposite the post office, across the street.", category: "Common" },
+  { id: 49, word: "Close up", meaning: "تصوير قريب", description: "لما تقرب الكاميرا أوي من حاجة صغيرة.", key: "Picture of bee on flower", example: "The photographer took a close up picture of the bee on the flower.", category: "Photo" },
+  { id: 50, word: "Landscape", meaning: "منظر طبيعي", description: "صورة عريضة للمناظر الطبيعية.", key: "Wide view of countryside", example: "A landscape photo shows a wide view of the countryside.", category: "Photo" },
+  { id: 51, word: "Inspire", meaning: "يلهم", description: "لما الغروب يخلي الفنان يرسم.", key: "Sunset inspire artist", example: "The beautiful sunset can inspire an artist to paint.", category: "Verbs" },
+  { id: 52, word: "Organic", meaning: "عضوي", description: "فضلات أكل بترجع للطبيعة.", key: "Fruit and vegetable skins", example: "We put fruit and vegetable skins in the organic waste bin.", category: "Environment" },
+  { id: 53, word: "Recyclable", meaning: "قابل للتدوير", description: "بلاستيك وورق ينفع نستخدمهم تاني.", key: "Paper and plastic bottles", example: "Paper and plastic bottles are recyclable materials.", category: "Environment" },
+  { id: 54, word: "Flavor", meaning: "نكهة", description: "طعم الأيس كريم.", key: "Flavor of chocolate ice cream", example: "I love the flavor of chocolate ice cream.", category: "Common" },
+  { id: 55, word: "Brain power", meaning: "قدرة ذهنية", description: "تشغيل الدماغ في حل الألغاز.", key: "Puzzles good for brain power", example: "Doing puzzles is good for your brain power; it makes you think.", category: "Health" },
+  { id: 56, word: "Phone charger", meaning: "شاحن هاتف", description: "لما الموبايل يفصل.", key: "Phone dead / need charger", example: "My phone is dead. I need to find my phone charger.", category: "Tech" },
+  { id: 57, word: "Earphones", meaning: "سماعات", description: "بتسمع بيهم مزيكا في الباص.", key: "Music on bus using earphones", example: "I listen to music on the bus using my earphones.", category: "Tech" },
+  { id: 58, word: "Hairdryer", meaning: "مجفف شعر", description: "بتنشف بيه شعرك بعد الدش.", key: "Dry hair after shower", example: "You use a hairdryer to dry your hair after a shower.", category: "Tech" },
+  { id: 59, word: "Sunscreen", meaning: "واقي شمس", description: "عشان الشمس متحرقهوش في المصيف.", key: "Protect skin / Beach", example: "You need sunscreen to protect your skin from the sun at the beach.", category: "Health" },
+  { id: 60, word: "Insect repellent", meaning: "طارد حشرات", description: "بيبعد الناموس.", key: "Keeps mosquitoes away", example: "An insect repellent keeps mosquitoes away.", category: "Health" },
+  { id: 61, word: "Shop chain", meaning: "سلسلة محلات", description: "محل ليه فروع في كل حتة.", key: "Coffee in many cities", example: "You can buy coffee in many cities because there is a big shop chain.", category: "Business" },
+  { id: 62, word: "Cut costs", meaning: "تقليل التكاليف", description: "محاولة توفير فلوس الشركة.", key: "Avoid losing money", example: "The company had to cut costs to avoid losing money.", category: "Business" },
+  { id: 63, word: "Physical shop", meaning: "محل فعلي", description: "محل موجود بجد تقدر تلمس الحاجة.", key: "Touch the products", example: "I prefer to buy things in a physical shop where I can touch the products.", category: "Shopping" },
+  { id: 64, word: "Sales go up", meaning: "المبيعات تزيد", description: "لما المنتج يعجب الناس.", key: "Product popular / Sales up", example: "When a product is popular, the sales go up.", category: "Business" },
+  { id: 65, word: "Stock", meaning: "بضاعة / مخزون", description: "الكمية اللي في المحل.", key: "Choose from different items", example: "The shop has a lot of stock so you can choose from many different items.", category: "Shopping" },
+  { id: 66, word: "Travel agent", meaning: "وكيل سفر", description: "بيحجزلك طيران وفنادق.", key: "Book flights and hotels", example: "A travel agent helps you to book flights and hotels.", category: "Travel" },
+  { id: 67, word: "Toddler", meaning: "طفل بدأ المشي", description: "البيبي اللي يادوب بدأ يدبدب على الأرض.", key: "Learning to walk", example: "A toddler is a child who is just learning to walk.", category: "Age" },
+  { id: 68, word: "Pre-teen", meaning: "قبل المراهقة", description: "طفل عنده 10 سنين.", key: "10-year-old child", example: "A 10-year-old child is a pre-teen.", category: "Age" },
+  { id: 69, word: "Teenager", meaning: "مراهق", description: "شخص عنده 15 سنة.", key: "15-year-old person", example: "A 15-year-old person is a teenager.", category: "Age" },
+  { id: 70, word: "Retired", meaning: "متقاعد", description: "اللي طلع معاش وقعد في البيت.", key: "75 / Doesn't work anymore", example: "My grandfather is 75 and doesn't work anymore. He is retired.", category: "Age" },
+  { id: 71, word: "Zoom in", meaning: "تكبير", description: "زووم بالكاميرا عشان تشوف أحسن.", key: "Camera / See better", example: "To see something better, you can zoom in with the camera.", category: "Photo" },
+  { id: 72, word: "Out of focus", meaning: "غير واضح", description: "الصورة طالعة مهزوزة.", key: "Picture is blurry", example: "The picture is blurry; the camera was out of focus.", category: "Photo" },
+  { id: 73, word: "Portrait", meaning: "صورة شخصية", description: "صورة للوش والكتاف.", key: "Face and shoulders", example: "A portrait photo is a picture of a person's face and shoulders.", category: "Photo" },
+  { id: 74, word: "Overexposed", meaning: "إضاءة زائدة", description: "الصورة بيضة أوي.", key: "Too white and bright", example: "The photo is too white and bright; it is overexposed.", category: "Photo" },
+  { id: 75, word: "Lenses", meaning: "عدسات", description: "الحاجة اللي بنصور بيها في الكاميرا.", key: "Modern cameras have good lenses", example: "Modern cameras have very good lenses.", category: "Photo" },
+  { id: 76, word: "Compassion", meaning: "تعاطف", description: "حنك على الحيوانات.", key: "Help lost animals", example: "She shows a lot of compassion for lost animals and always tries to help them.", category: "Personality" },
+  { id: 77, word: "Considerate", meaning: "مراعٍ للمشاعر", description: "صديق بيقدر مشاعرك.", key: "Thinks about feelings", example: "A good friend is considerate and thinks about your feelings.", category: "Personality" },
+  { id: 78, word: "Creative", meaning: "مبدع", description: "فنان بيطلع أفكار جديدة.", key: "New / Interesting paintings", example: "An artist must be creative to make new and interesting paintings.", category: "Personality" },
+  { id: 79, word: "Envious", meaning: "حسود", description: "بتبص للي في إيد غيرك.", key: "Friend got bike / I didn't", example: "I felt envious when my friend got a new bike and I didn't.", category: "Personality" },
+  { id: 80, word: "Glamorous", meaning: "فاتن / جذاب", description: "نجمة سينما لابسة شياكة.", key: "Movie star / Beautiful clothes", example: "The movie star was very glamorous with beautiful clothes and jewelry.", category: "Personality" },
+  { id: 81, word: "Impulse", meaning: "اندفاع / رغبة مفاجئة", description: "فجأة كده تشتري حاجة حلوة.", key: "Sudden buy the candy", example: "He had a sudden impulse to buy the candy, so he did.", category: "Common" },
+  { id: 82, word: "Reliable", meaning: "موثوق", description: "عربية بتدور من أول لقطة.", key: "Starts in morning / Car", example: "My old car is very reliable; it always starts in the morning.", category: "Adjectives" },
+  { id: 83, word: "Response", meaning: "استجابة / رد", description: "رد الطلبة على المدرس.", key: "Wait for response from students", example: "The teacher waited for a response from the students after she asked the question.", category: "Common" },
+  { id: 84, word: "Affordable", meaning: "سعره حنين", description: "حاجة رخيصة ومناسبة.", key: "Not expensive / Affordable", example: "The new car wasn't expensive; it was quite affordable.", category: "Business" },
+  { id: 85, word: "Colorful", meaning: "ملون", description: "ورد فيه ألوان كتير.", key: "Red, blue, and yellow flowers", example: "The garden was full of colorful flowers in red, blue, and yellow.", category: "Adjectives" },
+  { id: 86, word: "Nail scissors", meaning: "مقص أظافر", description: "بتقص بيه ضوافرك.", key: "Cut nails with scissors", example: "I cut my nails with nail scissors.", category: "Common" },
+  { id: 87, word: "Washbag", meaning: "حقيبة مستلزمات", description: "للحط الصابون والشامبو.", key: "Soap and shampoo in washbag", example: "I keep my soap and shampoo in a washbag.", category: "Travel" },
+  { id: 88, word: "Bathrobe", meaning: "رداء حمام", description: "بتلبسه بعد الاستحمام.", key: "Bathrobe after bath", example: "At the hotel, I wore a bathrobe after my bath.", category: "Common" },
+  { id: 89, word: "Flip flops", meaning: "شبشب", description: "للبحر أو الحمام.", key: "Beach or shower", example: "People wear flip flops on their feet at the beach or in the shower.", category: "Common" },
+  { id: 90, word: "Pack", meaning: "يحزم / يلم الشنط", description: "تحط الباسبور في الشنطة.", key: "Passport and tickets in bag", example: "Don't forget to pack your passport and tickets in your bag.", category: "Verbs" },
+  { id: 91, word: "Hand luggage", meaning: "أمتعة يدوية", description: "شنطة بتطلع معاك الطيارة.", key: "10 kilograms / Plane", example: "My hand luggage for my holiday is only 10 kilograms.", category: "Travel" },
+  { id: 92, word: "Adventurous", meaning: "مغامر", description: "بيحب يستكشف غابات.", key: "Explore jungles", example: "He is very adventurous and loves to climb mountains and explore jungles.", category: "Personality" },
+  { id: 93, word: "Sociable", meaning: "اجتماعي", description: "بيحب يتكلم مع الكل.", key: "Many friends", example: "My sister is very sociable and has many friends.", category: "Personality" },
+  { id: 94, word: "Cultural attractions", meaning: "معالم ثقافية", description: "متاحف وقلاع.", key: "Museums / Castles", example: "We visited many museums and old castles; we enjoyed the cultural attractions.", category: "Travel" },
+  { id: 95, word: "Souvenir", meaning: "تذكار", description: "تفتكر بيه الرحلة.", key: "Eiffel Tower / Paris", example: "I bought a small Eiffel Tower as a souvenir from Paris.", category: "Travel" },
+  { id: 96, word: "Knowledgeable", meaning: "خبير", description: "بياع عارف كل حاجة.", key: "Knew all about computers", example: "The sales assistant was very knowledgeable and knew all about the computers.", category: "Personality" },
+  { id: 97, word: "Differentiate", meaning: "يفرق بين", description: "تطلع الفرق بين كلمتين.", key: "Between your and you're", example: "It is important to differentiate between 'your' and 'you're' in writing.", category: "Verbs" },
+  { id: 98, word: "Optimistic", meaning: "متفائل", description: "بيفكر إن بكرة أحلى.", key: "Nice day for picnic", example: "I am optimistic that we will have a nice day for the picnic.", category: "Personality" },
+  { id: 99, word: "Pleasure", meaning: "متعة", description: "إحساس حلو بقراءة كتاب.", key: "Reading good book", example: "I get a lot of pleasure from reading a good book.", category: "Common" },
+  { id: 100, word: "High street", meaning: "الشارع الرئيسي", description: "شارع المحلات.", key: "Shops located / Main street", example: "The main street in a town where many shops are located is called the high street.", category: "Business" },
+  { id: 101, word: "Recommend", meaning: "يرشح / يوصي", description: "مطعم حلو في المنطقة.", key: "Good restaurant in area", example: "Can you recommend a good restaurant in this area?", category: "Common" },
+  { id: 102, word: "Author", meaning: "مؤلف", description: "اللي كتب الكتاب.", key: "Harry Potter books", example: "J.K. Rowling is the author of the Harry Potter books.", category: "Common" },
+  { id: 103, word: "Baker's", meaning: "مخبز", description: "عيش وكيك.", key: "Bread and cakes", example: "You buy bread and cakes at the baker's.", category: "Shops" },
+  { id: 104, word: "Barber's", meaning: "حلاق رجالي", description: "قص شعر رجالة.", key: "Cuts men's hair", example: "A barber's cuts men's hair.", category: "Shops" },
+  { id: 105, word: "Butcher's", meaning: "جزار", description: "بنحيب منه اللحمة.", key: "Buy meat", example: "You buy meat at the butcher's.", category: "Shops" },
+  { id: 106, word: "Forgetful", meaning: "نساي", description: "بينسى مفاتيحه دايماً.", key: "Never remember keys", example: "I'm very forgetful; I can never remember where I put my keys.", category: "Personality" },
+  { id: 107, word: "Moody", meaning: "متقلب المزاج", description: "شوية مبسوط وشوية زعلان.", key: "Happy one minute / Angry next", example: "My brother is moody; he is happy one minute and angry the next.", category: "Personality" },
+  { id: 108, word: "Naughty", meaning: "شقي", description: "بيرسم على الحيطان.", key: "Child drew on walls", example: "The naughty child drew on the walls with a pen.", category: "Personality" },
+  { id: 109, word: "Tantrum", meaning: "نوبة غضب", description: "يرمي نفسه على الأرض.", key: "Child threw tantrum", example: "When the child couldn't get a candy, he threw a tantrum on the floor.", category: "Common" },
+  { id: 110, word: "Grown-up", meaning: "شخص كبير", description: "مبقاش طفل.", key: "No longer a child", example: "When you are a grown-up you are no longer a child.", category: "Age" },
+  { id: 111, word: "Adult", meaning: "بالغ", description: "18 سنة أو أكتر.", key: "18 years or older", example: "An adult is a person who is 18 years or older.", category: "Age" },
+  { id: 112, word: "Adulthood", meaning: "مرحلة البلوغ", description: "فترة شخص ناضج.", key: "Time you are adult", example: "The time of life when you are an adult is called adulthood.", category: "Age" },
+  { id: 113, word: "Independent", meaning: "مستقل", description: "عايشة في شقتها لوحدها.", key: "Lives alone / Independent", example: "She is very independent and lives alone in her own apartment.", category: "Personality" },
+  { id: 114, word: "Responsible", meaning: "مسؤول", description: "قراراته صح ونثق فيه.", key: "Good decisions / Trusted", example: "A responsible person makes good decisions and can be trusted.", category: "Personality" },
+  { id: 115, word: "Mortgage", meaning: "قرض سكني", description: "فلوس تشتري بيها بيت.", key: "Buy house / Government", example: "Many people get a mortgage from the government when they stop working.", category: "Finance" },
+  { id: 116, word: "Edit", meaning: "يعدل", description: "يظبط ألوان الصورة.", key: "Brighter / Change colors", example: "After I take a photo, I like to edit it to make the colors brighter.", category: "Verbs" },
+  { id: 117, word: "Take selfies", meaning: "يصور سيلفي", description: "تصور نفسك بالموبايل.", key: "Selfie with friends", example: "Many people take selfies when they are with their friends.", category: "Social" },
+  { id: 118, word: "Risk", meaning: "خطر", description: "تسبح في نهر ميته سريعة.", key: "Water moves fast / Risk", example: "It is a risk to swim in that river; the water moves very fast.", category: "Common" },
+  { id: 119, word: "Willing to", meaning: "مستعد لـ", description: "تشتغل في الويك إند.", key: "Work on weekend / Extra money", example: "Are you willing to work on the weekend for extra money?", category: "Common" },
+  { id: 120, word: "Go viral", meaning: "ينتشر بسرعة", description: "فيديو كل الناس بتشوفه.", key: "Popular on internet / Video", example: "If a video is very popular on the internet, we say it goes viral.", category: "Social" },
+  { id: 121, word: "Angle", meaning: "زاوية", description: "تصور من تحت لفوق.", key: "Low angle / looking up", example: "I took the picture from a low angle looking up at the building.", category: "Photo" },
+  { id: 122, word: "Equipment", meaning: "معدات", description: "حاجات بيستخدمها المصور.", key: "Essential for photographer", example: "A good camera is essential equipment for a photographer.", category: "Common" },
+  { id: 123, word: "Atmosphere", meaning: "أجواء", description: "جو المطعم هادي.", key: "Romantic and calm / Restaurant", example: "The atmosphere in the restaurant was romantic and calm.", category: "Common" },
+  { id: 124, word: "Mood", meaning: "مزاج / جو", description: "موسيقى حزينة.", key: "Sad music / Melancholy", example: "The sad music gave the film a melancholy mood.", category: "Common" },
+  { id: 125, word: "Comes alive", meaning: "ينبض بالحياة", description: "المدينة لما تظلم والأنوار تفتح.", key: "City at night / Lights", example: "The city comes alive at night with all its lights.", category: "Common" },
+  { id: 126, word: "Unlock", meaning: "يفتح القفل", description: "بالمفتاح تفتح الصندوق.", key: "Key / Treasure chest", example: "This old key can unlock the treasure chest.", category: "Verbs" },
+  { id: 127, word: "Perspective", meaning: "وجهة نظر", description: "بتبص للحياة بطريقة مختلفة.", key: "View on life / Perspective", example: "Each person's perspective on life is different.", category: "Common" },
+  { id: 128, word: "Creativity", meaning: "إبداع", description: "رسم يطلع فن.", key: "Express creativity / Painting", example: "Painting is a good way to express your creativity.", category: "Personality" },
+  { id: 129, word: "Deteriorate", meaning: "يتلف / يتدهور", description: "صور قديمة بتبوظ.", key: "Old photos / Damaged", example: "Without care, old photos will deteriorate and be damaged.", category: "Verbs" },
+  { id: 130, word: "Back up", meaning: "نسخة احتياطية", description: "نسخة تانية من صورك.", key: "External hard drive / Back up", example: "It is important to back up your photos on an external hard drive.", category: "Tech" },
+  { id: 131, word: "Nervous", meaning: "متوتر", description: "إحساس قبل الامتحان.", key: "Take a test / Nervous", example: "I feel nervous before I have to take a test.", category: "Personality" },
+  { id: 132, word: "Shy", meaning: "خجول", description: "بيتكسف يتكلم وسط الناس.", key: "Doesn't talk in big groups", example: "She is a shy person who doesn't talk much in big groups.", category: "Personality" },
+  { id: 133, word: "Serious", meaning: "جدي", description: "مبيهزرش في شغله.", key: "Never makes jokes", example: "He is very serious about his work and never makes jokes about it.", category: "Personality" },
+  { id: 134, word: "Quiet", meaning: "هادئ (شخص)", description: "مبيحبش يقابل ناس جديدة.", key: "Doesn't like meet new people", example: "A quiet person doesn't like to meet new people.", category: "Personality" },
+  { id: 135, word: "Sociable", meaning: "اجتماعي", description: "رغي وقعدات.", key: "Talking to everyone at party", example: "My friend is very sociable and loves talking to everyone at a party.", category: "Personality" },
+  { id: 136, word: "Car showroom", meaning: "معرض سيارات", description: "تتفرج على عربيات زيرو.", key: "Look at new cars", example: "You can look at new cars in a car showroom.", category: "Shops" },
+  { id: 137, word: "Chain store", meaning: "متجر سلسلة", description: "محل زي H&M.", key: "Many shops / H&M", example: "A large company with many shops, like H&M, is a chain store.", category: "Shops" },
+  { id: 138, word: "Chemist's", meaning: "صيدلية", description: "تجيب منها الدوا.", key: "Get medicine / Chemist's", example: "You get medicine at the chemist's.", category: "Shops" },
+  { id: 139, word: "Dry cleaner", meaning: "تنظيف جاف", description: "للبدلة الشيك.", key: "Dirty suits / Dry cleaner", example: "You take your dirty suits to the dry cleaner.", category: "Shops" },
+  { id: 140, word: "Estate agent", meaning: "مكتب عقارات", description: "سمسار شقق.", key: "Buy or sell a house", example: "An estate agent helps you to buy or sell a house.", category: "Shops" },
+  { id: 141, word: "Close down", meaning: "يقفل نهائياً", description: "مبيكسبيش ويصفي.", key: "Isn't making money", example: "The small shop will close down next month because it isn't making money.", category: "Shopping" },
+  { id: 142, word: "Look around", meaning: "يتفرج", description: "تشوف اللي موجود.", key: "See what they have", example: "Before I buy something, I like to look around the shop to see what they have.", category: "Shopping" },
+  { id: 143, word: "Sold out", meaning: "نفد / خلص", description: "تذاكر خلصت.", key: "Can't buy tickets / Sold out", example: "I can't buy tickets for the concert; they are sold out.", category: "Shopping" },
+  { id: 144, word: "Try on", meaning: "يقيس", description: "تجرب جزمة أو قميص.", key: "Shoes before buy / Fit", example: "You should try on the shoes before you buy them to see if they fit.", category: "Shopping" },
+  { id: 145, word: "Out of", meaning: "خلص من عنده", description: "لبن خلص.", key: "Milk / Don't have any more", example: "The supermarket is out of milk; they don't have any more.", category: "Shopping" },
+  { id: 146, word: "Comfortable", meaning: "مريح", description: "كرسي مريح.", key: "Chair to sit in", example: "After a long walk, I need a comfortable chair to sit in.", category: "Adjectives" },
+  { id: 147, word: "Desirable", meaning: "مرغوب", description: "عربية الكل عاوزها.", key: "Many people want it", example: "That new sports car is very fast and desirable. Many people want it.", category: "Adjectives" },
+  { id: 148, word: "Dirty", meaning: "متسخ", description: "أرض محتاجة مسح.", key: "Floor / Clean it", example: "The kitchen floor is dirty. Please clean it.", category: "Adjectives" },
+  { id: 149, word: "Luxurious", meaning: "فاخر", description: "أوضة فندق 5 نجوم.", key: "Big bed / Beautiful view", example: "The hotel room was very luxurious with a big bed and a beautiful view.", category: "Adjectives" },
+  { id: 150, word: "Messy", meaning: "مكركب", description: "مكتبي عليه ورق.", key: "Desk / Papers everywhere", example: "My desk is always messy with papers and books everywhere.", category: "Adjectives" }
+];
+
+const App = () => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [cards, setCards] = useState(fullVocabularyData);
+  const [learnedIds, setLearnedIds] = useState(new Set());
+  const [view, setView] = useState('all');
+
+  const speakWord = (e, text) => {
+    e.stopPropagation();
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.85;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const filteredCards = useMemo(() => {
+    return cards.filter(card => {
+      const matchesSearch = 
+        card.word.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        card.meaning.includes(searchTerm);
+      
+      const matchesView = 
+        view === 'all' || 
+        (view === 'learned' && learnedIds.has(card.id)) || 
+        (view === 'unlearned' && !learnedIds.has(card.id));
+
+      return matchesSearch && matchesView;
+    });
+  }, [searchTerm, cards, view, learnedIds]);
+
+  const handleNext = () => {
+    setIsFlipped(false);
+    setTimeout(() => {
+      setCurrentIndex((prev) => (prev + 1) % filteredCards.length);
+    }, 100);
+  };
+
+  const handlePrev = () => {
+    setIsFlipped(false);
+    setTimeout(() => {
+      setCurrentIndex((prev) => (prev - 1 + filteredCards.length) % filteredCards.length);
+    }, 100);
+  };
+
+  const shuffleCards = () => {
+    setIsFlipped(false);
+    const shuffled = [...cards].sort(() => Math.random() - 0.5);
+    setCards(shuffled);
+    setCurrentIndex(0);
+  };
+
+  const markAsLearned = (e) => {
+    e.stopPropagation();
+    const currentId = filteredCards[currentIndex].id;
+    const newSet = new Set(learnedIds);
+    if (newSet.has(currentId)) newSet.delete(currentId);
+    else newSet.add(currentId);
+    setLearnedIds(newSet);
+  };
+
+  const currentCard = filteredCards[currentIndex] || {};
+
+  return (
+    <div className="min-h-screen bg-slate-100 p-2 md:p-6 font-sans text-slate-900 select-none overflow-x-hidden">
+      <div className="max-w-md mx-auto pb-12">
+        
+        {/* Header Section */}
+        <div className="flex flex-col items-center mb-4 pt-2 px-1">
+          <div className="bg-indigo-600 p-3 rounded-2xl shadow-lg mb-2 text-white transform hover:scale-110 transition-transform">
+            <User className="w-8 h-8" />
+          </div>
+          <h1 className="text-2xl md:text-3xl font-black text-slate-800 mb-0.5 text-center">By Mohamed salah</h1>
+          <p className="text-sm md:text-lg text-red-600 font-black text-center leading-tight">"بصمج حلو يحج علشان ليلتك تعدي"</p>
+        </div>
+
+        {/* Stats Row */}
+        <div className="grid grid-cols-3 gap-2 px-1 mb-4">
+          <div className="bg-white p-2 rounded-xl shadow-sm border-b-2 border-indigo-200 flex flex-col items-center">
+            <span className="text-[8px] font-black text-slate-400 uppercase">البطاقات</span>
+            <span className="text-sm md:text-lg font-black text-indigo-600">{filteredCards.length}</span>
+          </div>
+          <div className="bg-white p-2 rounded-xl shadow-sm border-b-2 border-green-200 flex flex-col items-center">
+            <span className="text-[8px] font-black text-slate-400 uppercase">حفظته</span>
+            <span className="text-sm md:text-lg font-black text-green-600">{learnedIds.size}</span>
+          </div>
+          <div className="bg-white p-2 rounded-xl shadow-sm border-b-2 border-amber-200 flex flex-col items-center">
+            <span className="text-[8px] font-black text-slate-400 uppercase">المتبقي</span>
+            <span className="text-sm md:text-lg font-black text-amber-600">{cards.length - learnedIds.size}</span>
+          </div>
+        </div>
+
+        {/* Search & Tabs */}
+        <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 mb-4 space-y-2 mx-1">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 w-4 h-4" />
+            <input
+              type="text"
+              placeholder="ابحث عن كلمة..."
+              className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 border-none focus:ring-2 focus:ring-indigo-200 outline-none transition-all font-bold text-sm"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar justify-center">
+            {[{ id: 'all', label: 'الكل' }, { id: 'unlearned', label: 'محفظتش' }, { id: 'learned', label: 'حفظت' }].map(v => (
+              <button
+                key={v.id}
+                onClick={() => { setView(v.id); setCurrentIndex(0); }}
+                className={`px-4 py-1.5 rounded-lg text-[10px] font-black transition-all whitespace-nowrap ${
+                  view === v.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Flashcard Area */}
+        {filteredCards.length > 0 ? (
+          <div className="px-1">
+            <div 
+              className="relative w-full h-[480px] md:h-[550px] cursor-pointer perspective-1000 mb-4"
+              onClick={() => setIsFlipped(!isFlipped)}
+            >
+              <div className={`relative w-full h-full transition-all duration-700 preserve-3d shadow-xl rounded-3xl ${isFlipped ? 'rotate-y-180' : ''}`}>
+                
+                {/* FRONT SIDE */}
+                <div className="absolute inset-0 bg-white rounded-3xl p-6 flex flex-col items-center justify-center backface-hidden border border-slate-200 shadow-inner">
+                  <h2 className="text-4xl md:text-6xl font-black text-indigo-600 tracking-tighter text-center mb-6">
+                    {currentCard.word}
+                  </h2>
+
+                  <button 
+                    onClick={(e) => speakWord(e, currentCard.word)}
+                    className="p-3 bg-indigo-50 rounded-full text-indigo-600 hover:bg-indigo-100 mb-10 transition-all active:scale-75 flex items-center gap-1.5"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                    <span className="text-[10px] font-black uppercase">Listen</span>
+                  </button>
+                  
+                  <div className="flex flex-col items-center gap-1.5 text-slate-300">
+                    <RotateCcw className="w-4 h-4 animate-pulse" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">اضغط للقلب</span>
+                  </div>
+
+                  <div className="absolute bottom-6 text-slate-200 font-black text-sm opacity-60">
+                    {String(currentCard.id).padStart(3, '0')}
+                  </div>
+                </div>
+
+                {/* BACK SIDE */}
+                <div className="absolute inset-0 bg-indigo-600 text-white rounded-3xl p-5 flex flex-col backface-hidden rotate-y-180 overflow-hidden shadow-2xl border-4 border-indigo-700">
+                  <div className="relative z-10 h-full flex flex-col">
+                    
+                    <div className="text-center mb-3" dir="rtl">
+                      <span className="text-indigo-200 text-[8px] font-black uppercase mb-0.5 block opacity-70">المعنى بالعربي</span>
+                      <h3 className="text-xl md:text-3xl font-black leading-tight">{currentCard.meaning}</h3>
+                    </div>
+
+                    <div className="flex-grow space-y-3 overflow-y-auto pr-1 custom-scrollbar" dir="rtl">
+                      
+                      <div className="bg-white/10 p-4 rounded-2xl border border-white/20 shadow-sm">
+                        <div className="flex items-center gap-2 mb-1.5 text-indigo-100">
+                          <MessageCircle className="w-4 h-4" />
+                          <span className="text-[10px] font-black">بالبلدي كده:</span>
+                        </div>
+                        <p className="text-base md:text-xl leading-relaxed font-bold">
+                          {currentCard.description}
+                        </p>
+                      </div>
+
+                      <div className="bg-black/20 p-4 rounded-2xl border border-white/5 shadow-inner">
+                        <div className="flex items-center gap-2 mb-1.5 text-indigo-200">
+                          <Book className="w-4 h-4" />
+                          <span className="text-[8px] font-black uppercase">سؤال الامتحان:</span>
+                        </div>
+                        <p className="text-sm md:text-base italic text-indigo-50 leading-relaxed font-serif" dir="ltr">
+                          "{currentCard.example}"
+                        </p>
+                      </div>
+
+                      <div className="bg-amber-400 p-4 rounded-2xl shadow-md border-b-4 border-amber-600">
+                        <div className="flex items-center gap-2 mb-1 text-amber-900">
+                          <Lightbulb className="w-4 h-4" />
+                          <span className="text-[8px] font-black uppercase opacity-60">مفتاح الحل</span>
+                        </div>
+                        <p className="text-amber-950 font-black text-xl md:text-2xl tracking-tighter">
+                          {currentCard.key}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button 
+                      onClick={markAsLearned}
+                      className={`mt-4 py-3 rounded-2xl font-black text-xs transition-all shadow-md active:scale-95 ${
+                        learnedIds.has(currentCard.id) 
+                        ? 'bg-green-500 text-white border-b-2 border-green-700' 
+                        : 'bg-white text-indigo-600 border-b-2 border-slate-200 shadow-sm'
+                      }`}
+                    >
+                      {learnedIds.has(currentCard.id) ? 'تم الحفظ ✓' : 'علم كأنك حفظتها'}
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="h-[400px] flex flex-col items-center justify-center bg-white rounded-3xl p-8 text-center mx-1 border border-slate-200 shadow-sm">
+            <AlertCircle className="w-12 h-12 text-slate-200 mb-3" />
+            <h3 className="text-lg font-black text-slate-700">مفيش نتائج!</h3>
+            <button onClick={() => { setSearchTerm(''); setView('all'); }} className="mt-2 text-indigo-600 font-black text-xs border-b border-indigo-600">إرجاع كل البطاقات</button>
+          </div>
+        )}
+
+        {/* Improved Controls Container */}
+        <div className="flex items-center justify-between gap-2 px-2 mb-4">
+          <button onClick={handlePrev} className="w-12 h-12 flex items-center justify-center bg-white rounded-xl text-slate-400 shadow-md active:scale-90 border border-slate-100 transition-all">
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+          
+          <div className="flex flex-col items-center">
+            <span className="text-slate-400 text-[8px] font-black mb-2 uppercase tracking-widest opacity-60">
+              {currentIndex + 1} / {filteredCards.length}
+            </span>
+            <div className="flex gap-2">
+              <button onClick={shuffleCards} className="p-3 bg-indigo-50 text-indigo-600 rounded-xl shadow-sm hover:bg-indigo-100 transition-all active:rotate-12">
+                <Shuffle className="w-5 h-5" />
+              </button>
+              <button onClick={() => { setCurrentIndex(0); setIsFlipped(false); }} className="p-3 bg-slate-100 text-slate-500 rounded-xl shadow-sm active:scale-75 transition-all">
+                <RotateCcw className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          <button onClick={handleNext} className="w-12 h-12 flex items-center justify-center bg-indigo-600 text-white shadow-lg active:scale-90 rounded-xl transition-all">
+            <ChevronRight className="w-6 h-6" />
+          </button>
+        </div>
+
+      </div>
+
+      <style>{`
+        .perspective-1000 { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 10px; }
+        @media (max-width: 640px) {
+          .perspective-1000 { perspective: 800px; }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
